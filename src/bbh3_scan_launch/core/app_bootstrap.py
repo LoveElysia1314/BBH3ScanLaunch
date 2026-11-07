@@ -58,23 +58,27 @@ class AppBootstrap:
         return WindowBundle(app=app, coordinator=coordinator, window=window)
 
     def _start_captcha_server(self, coordinator: object):
-        logging.getLogger("werkzeug").setLevel(logging.ERROR)
-        flask_app = create_captcha_server(
-            TEMPLATE_WEB_DIR,
-            on_captcha=coordinator.apply_captcha,
-            on_complete=coordinator.captcha_completed.emit,
-        )
-        flask_thread = Thread(
-            target=flask_app.run,
-            daemon=True,
-            kwargs={
-                "host": "0.0.0.0",
-                "port": 12983,
-                "threaded": True,
-                "use_reloader": False,
-                "debug": False,
-            },
-        )
+        """在后台线程启动验证码回调服务。
+
+        Flask 的导入与实例化一并放进线程，避免阻塞窗口显示。
+        """
+
+        def _serve():
+            logging.getLogger("werkzeug").setLevel(logging.ERROR)
+            flask_app = create_captcha_server(
+                TEMPLATE_WEB_DIR,
+                on_captcha=coordinator.apply_captcha,
+                on_complete=coordinator.captcha_completed.emit,
+            )
+            flask_app.run(
+                host="0.0.0.0",
+                port=12983,
+                threaded=True,
+                use_reloader=False,
+                debug=False,
+            )
+
+        flask_thread = Thread(target=_serve, daemon=True)
         flask_thread.start()
         return flask_thread
 

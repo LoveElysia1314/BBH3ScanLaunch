@@ -1,19 +1,18 @@
 # -*- coding: utf-8 -*-
 import os
 import re
-import numpy as np
 import logging
-import psutil
 import ctypes
-from cv2 import matchTemplate, TM_CCOEFF_NORMED, minMaxLoc
 from PIL import Image, ImageGrab
-from pyzbar.pyzbar import decode
 from urllib.parse import parse_qs, urlparse
 from .sdk import mihoyosdk
 from .game_window import GameWindowService
 from ..constants import TEMPLATE_PICTURES_DIR
 from ..utils.exception_utils import handle_exceptions
 from ..utils.notification_service import NotificationSink, create_noop_sink
+
+# 说明：numpy/cv2/pyzbar/pyautogui 这类重依赖改为在首次使用时导入。
+# 它们在冷启动阶段完全用不到，推迟导入可显著缩短窗口出现时间。
 
 # 常量定义（已移至constants.py）
 TEMPLATE_DIR = TEMPLATE_PICTURES_DIR  # 向后兼容
@@ -24,6 +23,8 @@ def is_bh3_running():
     """
     检查 BH3.exe 是否正在运行
     """
+    import psutil
+
     for proc in psutil.process_iter(["name"]):
         try:
             if proc.info["name"] and proc.info["name"].lower() == "bh3.exe":
@@ -37,6 +38,8 @@ def kill_bh3():
     """
     结束所有 BH3.exe 进程
     """
+    import psutil
+
     for proc in psutil.process_iter(["name"]):
         try:
             if proc.info["name"] and proc.info["name"].lower() == "bh3.exe":
@@ -301,6 +304,10 @@ class ImageProcessor:
 
     def match_template(self, template_name, screen_gray, threshold=0.8):
         """在屏幕图像中匹配指定模板，返回匹配位置和置信度"""
+        # numpy 与 opencv 仅在图像识别真正执行时导入
+        import numpy as np
+        from cv2 import matchTemplate, TM_CCOEFF_NORMED, minMaxLoc
+
         # logging.debug(f"开始模板匹配: {template_name}")
         if template_name not in self.template_cache:
             logging.warning(f"模板不存在: {template_name}")
@@ -369,6 +376,9 @@ class ImageProcessor:
     @handle_exceptions("二维码解析出错", False)
     async def parse_qr_code(self, image_source="clipboard", config=None, bh_info=None):
         """从剪贴板或游戏窗口解析二维码并完成崩坏3登录"""
+        # pyzbar 只在扫码解析时导入
+        from pyzbar.pyzbar import decode
+
         if image_source == "clipboard":
             im = ImageGrab.grabclipboard()
             if not isinstance(im, Image.Image):

@@ -3,7 +3,6 @@ import asyncio
 import hashlib
 import hmac
 import json
-import requests
 import time
 import logging
 
@@ -189,6 +188,9 @@ async def verify(uid, access_key):
 
 
 async def sendPost(target, data, noReturn=False):
+    # requests 仅在真正发请求时导入
+    import requests
+
     logging.debug(f"米哈游POST请求 - URL: {target}")
     logging.debug(f"米哈游POST请求 - 数据: {data}")
     try:
@@ -206,6 +208,8 @@ async def sendPost(target, data, noReturn=False):
 
 
 async def sendGet(target, default_ret=None):
+    import requests
+
     logging.debug(f"米哈游GET请求 - URL: {target}")
     try:
         session = requests.Session()
@@ -220,6 +224,8 @@ async def sendGet(target, default_ret=None):
 
 
 async def sendGetRaw(target, default_ret=None):
+    import requests
+
     logging.debug(f"米哈游GET原始请求 - URL: {target}")
     try:
         session = requests.Session()

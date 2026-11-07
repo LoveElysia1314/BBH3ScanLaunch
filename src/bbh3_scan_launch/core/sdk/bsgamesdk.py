@@ -4,7 +4,6 @@ import json
 import time
 import urllib
 from ...utils import rsacr
-import requests
 import logging
 
 bililogin = "https://line1-sdk-center-login-sh.biligame.net/"
@@ -29,6 +28,9 @@ def setSign(data):
 
 
 async def sendBiliPost(url, data):
+    # requests 仅在登录流程真正发请求时导入
+    import requests
+
     header = {
         "User-Agent": "Mozilla/5.0 BSGameSDK",
         "Content-Type": "application/x-www-form-urlencoded",

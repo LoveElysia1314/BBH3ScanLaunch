@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from typing import Callable
 
 import psutil
-import pyautogui
 import win32api
 import win32con
 import win32gui
@@ -322,6 +321,9 @@ class GameWindowService:
         point = self.client_to_screen(x, y)
         if point is None:
             return False
+        # pyautogui 只在真正需要点击时导入，避免增加冷启动开销
+        import pyautogui
+
         pyautogui.click(*point)
         return True
 

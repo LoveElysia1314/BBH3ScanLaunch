@@ -1,10 +1,15 @@
 import base64
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import padding
 
 
 def rsacreate(message, public_key):
-    """使用RSA公钥加密消息（PKCS#1 v1.5填充）"""
+    """使用RSA公钥加密消息（PKCS#1 v1.5填充）
+
+    cryptography 在函数内导入：该模块只在登录流程加密密码时用到，
+    推迟导入可缩短冷启动时间。
+    """
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+
     # 加载公钥
     pub_key = serialization.load_pem_public_key(public_key.encode("utf-8"))
 

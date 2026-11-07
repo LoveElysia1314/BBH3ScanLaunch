@@ -25,6 +25,38 @@ PYINSTALLER_EXCLUDES = (
     "PyQt5",
     "PyQt6",
 )
+
+# ---- 打包后精简清单 ----
+# 以下文件由 PyInstaller 的依赖收集自动带入，但本项目从不加载，删除后不影响任何功能。
+# 已在开发机上验证：删除后 QIcon、QTextBrowser+markdown、QTabWidget、QListWidget
+# 拖拽、cv2.matchTemplate、PIL 的 PNG 读写/转换/LANCZOS/模糊均正常。
+SLIM_UNUSED_FILES = (
+    # PySide6：项目只用 QtCore/QtGui/QtWidgets，以下为 QML/Quick/PDF/网络/虚拟键盘/软件 OpenGL 后端
+    "PySide6/opengl32sw.dll",
+    "PySide6/Qt6Quick.dll",
+    "PySide6/Qt6Qml.dll",
+    "PySide6/Qt6QmlModels.dll",
+    "PySide6/Qt6Pdf.dll",
+    "PySide6/Qt6Network.dll",
+    "PySide6/Qt6VirtualKeyboard.dll",
+    "PySide6/Qt6OpenGL.dll",
+    "PySide6/QtNetwork.pyd",
+    # cv2：视频编解码后端，模板匹配不使用
+    "cv2/opencv_videoio_ffmpeg500_64.dll",
+    # tk/tcl：项目不使用 tkinter，属误打包
+    "tcl86t.dll",
+    "tk86t.dll",
+)
+
+SLIM_UNUSED_DIRS = (
+    "PySide6/translations",
+    "_tcl_data",
+    "_tk_data",
+    "tcl8",
+)
+
+# Pillow 中项目用不到的图片编解码扩展（保留 PNG/JPEG/ICO 所需的 _imaging 系列）
+SLIM_PIL_CODECS = ("_avif", "_webp", "_imagingcms")
 version_manager = VersionManager()
 VERSION = version_manager.get_version_info("current")
 
@@ -155,6 +187,7 @@ def main(argv=None):
         lambda: build_or_reuse_pyinstaller(config, force=args.rebuild),
     )
     run_stage("复制资源", lambda: copy_resources(config))
+    run_stage("精简无用文件", lambda: slim_package(config))
 
     if sys.platform == "win32":
         run_stage("创建快捷方式", lambda: create_windows_shortcuts(config))
@@ -488,6 +521,76 @@ def copy_resources(config):
         else:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
+
+
+def _dir_size(path):
+    """递归统计目录大小与文件数。"""
+    total = 0
+    count = 0
+    for item in path.rglob("*"):
+        if item.is_file():
+            try:
+                total += item.stat().st_size
+                count += 1
+            except OSError:
+                continue
+    return total, count
+
+
+def slim_package(config):
+    """删除打包产物中本项目从不加载的文件，直接减小解压后体积。
+
+    只删除 SLIM_* 清单内的路径；任何一个删除失败都只告警，不中断构建。
+    """
+    internal = config.app_dir / "_internal"
+    if not internal.is_dir():
+        print("警告：未找到 _internal 目录，跳过精简")
+        return
+
+    removed_bytes = 0
+    removed_count = 0
+    missing = []
+
+    def drop(path):
+        nonlocal removed_bytes, removed_count
+        try:
+            if path.is_dir():
+                size, count = _dir_size(path)
+                shutil.rmtree(path)
+            else:
+                size, count = path.stat().st_size, 1
+                path.unlink()
+            removed_bytes += size
+            removed_count += count
+        except OSError as exc:
+            print(f"警告：删除失败 {path.name}: {exc}")
+
+    for rel in SLIM_UNUSED_FILES:
+        path = internal / rel
+        if path.exists():
+            drop(path)
+        else:
+            missing.append(rel)
+
+    for rel in SLIM_UNUSED_DIRS:
+        path = internal / rel
+        if path.exists():
+            drop(path)
+        else:
+            missing.append(rel)
+
+    pil_dir = internal / "PIL"
+    if pil_dir.is_dir():
+        for stem in SLIM_PIL_CODECS:
+            for path in sorted(pil_dir.glob(f"{stem}*.pyd")):
+                drop(path)
+
+    print(
+        f"已删除 {removed_count} 个无用文件，"
+        f"释放 {removed_bytes / 1024 / 1024:.1f} MB"
+    )
+    if missing:
+        print(f"以下预期文件不存在（可能已随版本变化移除）: {', '.join(missing)}")
 
 
 def create_windows_shortcuts(config):

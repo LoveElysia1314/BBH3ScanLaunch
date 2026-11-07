@@ -3,7 +3,6 @@
 
 import logging
 import threading
-from flask import Flask, abort, render_template, request
 
 
 def create_captcha_server(template_dir: str, on_captcha, on_complete=None):
@@ -16,7 +15,13 @@ def create_captcha_server(template_dir: str, on_captcha, on_complete=None):
         Flask 模板目录。
     on_captcha:
         收到验证码回传后的回调，接收解析后的 json body。
+
+    Notes
+    -----
+    Flask 在函数内导入：验证码服务只在登录流程需要时启动，
+    推迟导入可避免拉长程序冷启动。
     """
+    from flask import Flask, abort, render_template, request
 
     fapp = Flask(__name__, template_folder=template_dir)
 

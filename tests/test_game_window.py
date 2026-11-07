@@ -131,7 +131,8 @@ class GameWindowServiceTests(unittest.TestCase):
                 "bbh3_scan_launch.core.game_window.win32gui.ClientToScreen",
                 return_value=(420, 280),
             ),
-            mock.patch("bbh3_scan_launch.core.game_window.pyautogui.click") as click,
+            # pyautogui 已改为在 click_client 内按需导入，因此 patch 其全局模块路径
+            mock.patch("pyautogui.click") as click,
         ):
             result = service.click_client(120, 80)
 

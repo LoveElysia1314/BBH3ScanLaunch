@@ -1,5 +1,4 @@
 # network_utils.py
-import requests
 import os
 import webbrowser
 import json
@@ -104,6 +103,9 @@ class NetworkManager:
     @handle_exceptions("网络请求失败", {"success": False})
     def fetch_from_source(self, url, timeout=5):
         """从单个源获取数据"""
+        # requests 仅在真正发起网络请求时导入
+        import requests
+
         logging.debug(f"网络工具GET请求 - URL: {url}")
         response = requests.get(
             url, timeout=timeout, headers={"User-Agent": "Mozilla/5.0"}
