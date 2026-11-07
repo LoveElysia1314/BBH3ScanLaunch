@@ -418,6 +418,20 @@ def run_pyinstaller_build(config):
         # 内部 subprocess 读取线程出现 UnicodeDecodeError。
         child_env.pop("PYTHONUTF8", None)
         child_env.pop("PYTHONIOENCODING", None)
+        if sys.platform == "win32":
+            # 只搜索构建环境和 Windows 系统目录，避免将其他软件的同名
+            # DLL（例如 ICU）误收进安装包，导致 Qt 启动时加载失败。
+            windows_dir = Path(os.environ["SystemRoot"])
+            child_env["PATH"] = os.pathsep.join(
+                str(path)
+                for path in (
+                    config.build_venv_bin_dir,
+                    Path(sys.base_prefix),
+                    Path(sys.base_prefix) / "DLLs",
+                    windows_dir / "System32",
+                    windows_dir,
+                )
+            )
 
         run_command(
             "PyInstaller",

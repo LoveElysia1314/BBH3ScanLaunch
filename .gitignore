@@ -33,5 +33,9 @@ scripts/setup.iss
 /venv
 /.venv/
 /.build-venv/
+/.pytest_cache/
+/.release-archive/
+/build_pyinstaller/
+__pycache__/
 *.zip
 *.lnk

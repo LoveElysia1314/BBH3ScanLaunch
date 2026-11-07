@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import sys
 import tempfile
 import unittest
@@ -12,6 +13,23 @@ SPEC.loader.exec_module(build_script)
 
 
 class BuildScriptTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows DLL search path")
+    def test_pyinstaller_does_not_search_other_applications_for_dlls(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            config = build_script.BuildConfig(project_root=root)
+            unrelated_dir = root / "unrelated-app"
+            with (
+                mock.patch.dict(os.environ, {"PATH": str(unrelated_dir)}),
+                mock.patch.object(build_script, "get_build_package_dir", return_value=root),
+                mock.patch.object(build_script, "run_command") as run,
+            ):
+                build_script.run_pyinstaller_build(config)
+            search_paths = run.call_args.kwargs["env"]["PATH"].split(os.pathsep)
+            self.assertNotIn(str(unrelated_dir), search_paths)
+            self.assertIn(str(config.build_venv_bin_dir), search_paths)
+            self.assertIn(str(Path(os.environ["SystemRoot"]) / "System32"), search_paths)
+
     def test_default_arguments_reuse_build_environment(self):
         args = build_script.parse_args([])
         self.assertFalse(args.recreate_build_env)

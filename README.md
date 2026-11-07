@@ -21,6 +21,10 @@
 
 ## 安装与使用
 
+当前版本：**v1.0.1**。本轮主要精简安装包并优化启动速度，详情见[更新日志](./updates/CHANGELOG.md)。
+
+下载 Windows 安装包：[GitHub](https://github.com/LoveElysia1314/BBH3ScanLaunch/releases/tag/v1.0.1) · [Gitee](https://gitee.com/LoveElysia1314/BBH3ScanLaunch/releases/tag/v1.0.1)。解压后运行 `BBH3ScanLaunch_Setup.exe`，按提示安装即可。
+
 ### 环境要求
 - **操作系统**：Windows 10/11
 - **Python版本**：3.10+
